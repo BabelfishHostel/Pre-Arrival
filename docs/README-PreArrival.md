@@ -164,6 +164,10 @@ Zur Priorisierung: Bis auf „Uni & Kongress“ sind alle Kategorien gleichberec
 
 Die Mail bekommen alle Gäste mit gültiger E-Mail-Adresse, auch Buchungen vor Ort oder am Telefon (entschieden am 06.11.2026). Fällig sind Anreisen von heute bis heute + `SEND_TAGE_VORHER` (Standard 3 Tage). Die Mail geht normalerweise drei Tage vor Anreise raus (CSV „Anreise in 3 Tagen“). Der Frist-Satz in „Stimmt alles?“ richtet sich nach dem tatsächlichen Versandtag. Jeder Gast bekommt sie nur einmal (`mail_log`). Solange `SEND_MODUS=vorschau` gilt, wird nichts versendet.
 
+## Kurzmail am Anreisetag
+
+Seit 04.12.2026 gibt es für Gäste, die am Anreisetag buchen (nicht in der heutigen CSV), eine eigene zweisprachige Kurzmail zur Mittagsschließung der Rezeption. Vorlage `src/templates/Kurzmail.html`, Betreff „Deine Anreise heute: Rezeption von 14 bis 18 Uhr geschlossen / Arriving today: reception closed 2–6 pm“. Die Zeiten stehen fest im Text, bei geänderten Rezeptionszeiten also Vorlage, Betreff und Zeitfenster (`src/run_kurzmail.py`) mit anpassen. Zum Self-Check-in sagt die Mail bewusst nichts. Regeln und Betrieb: `README.md`, Abschnitt „Kurzmail am Anreisetag“.
+
 ## Technische Festlegungen
 
 - Stil 1:1 aus den Bestätigungsmails, keine neuen Farben außer der Aktionsfarbe `#f0bc12` für den Zahlungs-Button
@@ -237,8 +241,11 @@ Die Mail bekommen alle Gäste mit gültiger E-Mail-Adresse, auch Buchungen vor O
 
 ## Offen
 
-1. **Livegang** (Beschluss 23.11.2026: erst Testlauf, dann Start ab morgen anreisenden Gästen). Ablauf:
-   * **Vorher:** Azure-App ist eingerichtet (erledigt), Ausnahmeliste auf dem NAS anlegen (Trip.com-Support-Adresse), Healthcheck optional.
-   * **Testlauf** (technisch erledigt am 23.11.2026, Versand an die Testadresse klappt; Inhalte noch durchsehen): `python3 src/run_send.py --test-an <eigene Adresse>`: alle fälligen Mails (und Warn-Mails) gehen an die eigene Adresse, nichts an Gäste, kein Eintrag im Mail-Log. Dort prüfen: Darstellung, Texte, Zahlungsbereich, Leistungen, Warnungen.
-   * **Start:** In der `.env` `SEND_MODUS=live` und `SEND_ANREISE_AB=<Tag nach dem Starttag>` setzen. Dann bekommen nur Gäste mit Anreise ab diesem Tag eine Mail; wer am Starttag anreist, wird ausgelassen (im Lauf-Log vermerkt). Die Zeile muss später nicht entfernt werden, ein vergangenes Datum wirkt nicht mehr.
-   * Danach läuft der Normalbetrieb: jeder Gast bekommt seine Mail 3 Tage vor Anreise.
+Stand 03.12.2026 (Livegang erfolgt, Mails laufen seit einigen Tagen problemlos):
+
+1. **Blindkopie `SEND_KOPIE_AN`**: am Anfang prüfen, ob die Kopien ankommen, und nach der Überwachungsphase in der `.env` wieder leeren.
+2. **Healthcheck-URL** (`HEALTHCHECK_URL`) für den Cronjob einrichten: reine Konfiguration, meldet, wenn der Lauf ausbleibt.
+3. **Postfach-Pflege**: verarbeitete CSV-Mails im Postfach aufräumen/ablegen.
+4. **Azure-Secret im Yield-Projekt rotieren** (altes Secret stand zeitweise in einer Datei im Repo).
+
+Entschieden: Die Summenzeile „Gesamtbetrag“ / „Total“ in der Leistungsliste bleibt unverändert. Eine Umbenennung in „Noch zu zahlen“ wäre bei Anzahlung, VCC und Portal-Anzahlung falsch (dort ist der Betrag der Gesamtpreis, nicht der Restbetrag); es gab keine Gästerückfragen. Das alte Docs-Dokument „Grundgerüst“ existiert nicht mehr.

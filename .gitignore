@@ -29,3 +29,6 @@ venv/
 
 # Ausnahmeliste enthält Adressen (nur die Beispieldatei gehört ins Repository)
 conf/versand_ausnahmen.txt
+
+# Temporäre Beispielmails (enthalten echte Gästedaten)
+tmp/

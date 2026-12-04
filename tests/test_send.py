@@ -393,7 +393,7 @@ def test_migration():
         init_db(conn)
         spalten = {r["name"] for r in conn.execute("PRAGMA table_info(arrivals)")}
         assert {"rate", "vorauszahlung", "vorausdatum", "schon_eingegangen", "restbetrag", "zahlbetrag", "leistungen"} <= spalten
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 8
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == 9
         init_db(conn)  # idempotent
         conn.close()
 

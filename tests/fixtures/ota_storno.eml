@@ -1,0 +1,24 @@
+Authentication-Results: mx.microsoft.com 1; spf=pass (sender IP is 192.0.2.1)
+ smtp.mailfrom=assd.com; dkim=pass (signature was verified)
+ header.d=assd.com;dmarc=pass action=none header.from=assd.com;compauth=pass
+ reason=100
+From: Booking Engine <no-reply-hostels@assd.com>
+To: booking@babelfish-hostel.de
+Subject: Babelfish Hostel Wurzburg: New cancellation from channel Booking.com - Ref:
+ 1111111111
+Date: Thu, 03 Dec 2026 12:30:00 +0000
+Message-ID: <ota_storno.eml@example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"; format="flowed"
+Content-Transfer-Encoding: 8bit
+
+Guest Name: Erika Beispiel
+Guest Email: test.111@guest.booking.com
+Booking number: 1001
+Booking number (Booking.com): 1111111111
+Arrival: 2026-12-03
+Departure: 2026-12-04
+Total: 25.00 EUR
+Room Types Summary:
+(1) Testzimmer - Guests: 1
+Date: 2026-12-03

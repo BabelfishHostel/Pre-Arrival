@@ -1,0 +1,30 @@
+Authentication-Results: mx.microsoft.com 1; spf=pass (sender IP is 192.0.2.1)
+ smtp.mailfrom=babelfish-hostel.de; dkim=fail (no key for signature)
+ header.d=babelfish-hostel.de;dmarc=pass action=none
+ header.from=babelfish-hostel.de;compauth=pass reason=100
+From: info@babelfish-hostel.de
+To: info@babelfish-hostel.de
+Subject: =?utf-8?q?Online-Buchung=3A_410200-20-90001_Babelfish_Hostel_W?=
+ =?utf-8?q?=C3=BCrzburg?=
+Date: Thu, 03 Dec 2026 12:11:00 +0000
+Message-ID: <direkt_de.eml@example.invalid>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="b1"
+
+--b1
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+VmllbGVuIERhbmsgZsO8ciBkZWluZSBCdWNodW5nIQ0KDQpEZWluZSBCdWNodW5nc251bW1lcjog
+NDEwMjAwLTIwLTkwMDAxDQoNCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0t
+LS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0NCjAzLzEyLzI2IERvIC0gMDUvMTIvMjYgU2EgPSAy
+IE7DpGNodGUNCkhBVUdFUlJJTkcgMg0KLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0t
+LS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQ0KOTcwNzAgV8O8cnpidXJnDQpUZWxlZm9u
+OiAgICAgICArNDkgOTMxIDMwNDA0MzANCkUtTWFpbDogICAgICAgIGluZm9AYmFiZWxmaXNoLWhv
+c3RlbC5kZQ0KLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0t
+LS0tLS0tLS0tLS0tLS0tLQ0KVm9ybmFtZTogICAgICAgICAgICAgICAgS2ltIA0KTmFjaG5hbWU6
+ICAgICAgICAgICAgICAgQmVpc3BpZWwNClRlbGVmb246ICAgICAgICAgICAgICAgIDAwMDAwMA0K
+RS1NYWlsOiAgICAgICAgICAgICAgICAgS2ltLkJlaXNwaWVsQGV4YW1wbGUub3JnDQpadXPDpHR6
+bGljaCB3w7xuc2NoZW4gd2lyOiANCi0NCg==
+
+--b1--

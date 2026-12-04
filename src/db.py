@@ -3,10 +3,11 @@
 """
 db.py - SQLite-Datenbank für die Pre-Arrival-Mails.
 
-Drei Tabellen:
+Vier Tabellen:
     import_log  eine Zeile je verarbeiteter CSV-Datei (Hash verhindert Doppelimport)
     arrivals    ein Gast je Buchung (RegNummer), ohne Adressdaten
     mail_log    ein Eintrag je Gast und Mailvorlage (verhindert doppelten Versand)
+    kurzmail_log  Kurzmails am Anreisetag (diese Gäste stehen nicht in der CSV und nicht in arrivals)
 
 Hinweis zum NAS: SQLite darf nur von Prozessen genutzt werden, die auf dem NAS
 selbst laufen. Eine Datenbankdatei auf einer SMB-/NFS-Freigabe, auf die
@@ -19,7 +20,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Optional
 
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS import_log (
@@ -77,6 +78,22 @@ CREATE TABLE IF NOT EXISTS mail_log (
     message_id      TEXT,
     fehler          TEXT,
     UNIQUE (arrival_id, vorlage)
+);
+
+CREATE TABLE IF NOT EXISTS kurzmail_log (
+    id              INTEGER PRIMARY KEY,
+    quelle          TEXT    NOT NULL,   -- 'ota', 'direkt' oder 'warnung'
+    ref             TEXT    NOT NULL,   -- Referenz des Kanals, Buchungsnummer bzw. Message-ID (warnung)
+    email           TEXT    NOT NULL,   -- Gästeadresse (leer bei Warnungen)
+    anreise         TEXT    NOT NULL,   -- ISO-Datum JJJJ-MM-TT
+    status          TEXT    NOT NULL DEFAULT 'geplant'
+                    CHECK (status IN ('geplant', 'gesendet', 'fehler', 'uebersprungen')),
+    versuche        INTEGER NOT NULL DEFAULT 0,
+    erstellt_am     TEXT    NOT NULL,
+    gesendet_am     TEXT,
+    message_id      TEXT,
+    fehler          TEXT,
+    UNIQUE (quelle, ref)
 );
 """
 
@@ -140,4 +157,5 @@ def loesche_alte_gaeste(
     stichtag = ((heute or date.today()) - timedelta(days=tage_nach_abreise)).isoformat()
     with conn:
         cur = conn.execute("DELETE FROM arrivals WHERE abreise < ?", (stichtag,))
+        conn.execute("DELETE FROM kurzmail_log WHERE anreise < ?", (stichtag,))
     return cur.rowcount
