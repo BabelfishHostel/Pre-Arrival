@@ -113,8 +113,8 @@ def test_parser_fehler():
 
 
 def test_zeitfenster():
-    ja = [datetime(2026, 12, 6, 14, 0), datetime(2026, 12, 3, 17, 45), datetime(2027, 3, 1, 15, 0)]
-    nein = [datetime(2026, 12, 4, 15, 0), datetime(2026, 12, 5, 15, 0), datetime(2026, 12, 3, 13, 59),
+    ja = [datetime(2026, 12, 6, 8, 0), datetime(2026, 12, 3, 17, 45), datetime(2027, 3, 1, 15, 0)]
+    nein = [datetime(2026, 12, 4, 15, 0), datetime(2026, 12, 5, 15, 0), datetime(2026, 12, 3, 7, 59),
             datetime(2026, 12, 3, 18, 0), datetime(2026, 10, 29, 15, 0), datetime(2027, 4, 1, 15, 0)]
     assert all(map(rk.im_zeitfenster, ja)) and not any(map(rk.im_zeitfenster, nein))
 
@@ -247,6 +247,22 @@ def test_postfach():
 
     mails, fehler = rk.hole_mails(rk.Konfig(), HEUTE, oeffne)
     assert mails == [b"neu"] and len(fehler) == 1 and "booking@" in fehler[0]
+
+
+def test_mime_ohne_verstuemmelung():
+    """Regression: Mit quoted-printable und LF-Zeilenenden wurden im Empfangsweg Zeichen durch '=' ersetzt."""
+    import re
+    from email.policy import SMTP
+    from graph_mail import baue_mime
+    k = rk.render_kurzmail("Elias")
+    msg = baue_mime("info@babelfish-hostel.de", "gast@example.com", k["betreff"], k["html"], k["text"])
+    raw = msg.as_bytes(policy=SMTP)
+    assert not re.search(rb"(?<!\r)\n", raw), "Zeilenenden müssen CRLF sein"
+    assert b"quoted-printable" not in raw.lower()
+    zurueck = email.message_from_bytes(raw, policy=policy.default)
+    assert zurueck.get_body(("html",)).get_content().replace("\r\n", "\n").strip() == k["html"].strip()
+    assert zurueck.get_body(("plain",)).get_content().replace("\r\n", "\n").strip() == k["text"].strip()
+    assert "Unsere Rezeption ist heute von 14:00 bis 18:00" in zurueck.get_body(("html",)).get_content()
 
 
 def test_immer_nie_live():

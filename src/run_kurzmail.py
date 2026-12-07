@@ -3,8 +3,8 @@
 """
 run_kurzmail.py - Kurzmail für Gäste, die am Anreisetag buchen, während die Rezeption mittags geschlossen ist.
 
-Zeitfenster: November bis März, Sonntag bis Donnerstag, 14:00 bis 18:00 Uhr. Außerhalb tut das Skript nichts.
-Cronjob:  */15 14-17 * 1-3,11,12 0-4  cd <Projekt> && python3 src/run_kurzmail.py >> data/kurzmail.log 2>&1
+Zeitfenster: November bis März, Sonntag bis Donnerstag, 08:00 bis 18:00 Uhr. Außerhalb tut das Skript nichts.
+Cronjob:  */15 8-17 * 1-3,11,12 0-4  cd <Projekt> && python3 src/run_kurzmail.py >> data/kurzmail.log 2>&1
 
 Gelesen werden die Benachrichtigungsmails von heute (NUR LESEND, nichts wird verschoben oder markiert):
     info@     Posteingang (und Monatsordner, falls vorhanden)
@@ -55,7 +55,7 @@ BETREFF = ("Deine Anreise heute: Rezeption von 14 bis 18 Uhr geschlossen / "
            "Arriving today: reception closed 2–6 pm")
 MONATE_IM_FENSTER = (11, 12, 1, 2, 3)
 TAGE_IM_FENSTER = (6, 0, 1, 2, 3)          # date.weekday(): So, Mo, Di, Mi, Do
-FENSTER_VON, FENSTER_BIS = time(14, 0), time(18, 0)
+FENSTER_VON, FENSTER_BIS = time(8, 0), time(18, 0)
 MAX_VERSUCHE = 3
 IMAP_MONAT = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
@@ -415,7 +415,7 @@ def main(argv: Optional[List[str]] = None, env_pfad: Optional[Path] = None) -> i
         return 0
     zeitpunkt = datetime.now()
     if not (a.pruefe_zugriff or a.immer or a.test_an) and not im_zeitfenster(zeitpunkt):
-        log.info("Außerhalb des Zeitfensters (Nov-Mär, So-Do, 14-18 Uhr), nichts zu tun.")
+        log.info("Außerhalb des Zeitfensters (Nov-Mär, So-Do, 8-18 Uhr), nichts zu tun.")
         return 0
     try:
         k = lese_konfig()

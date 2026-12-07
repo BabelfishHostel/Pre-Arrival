@@ -70,9 +70,9 @@ Fällig sind Anreisen von heute bis heute + `SEND_TAGE_VORHER`, und nur für Gä
 
 Wer nach dem CSV-Export für denselben Tag bucht, steht in keiner CSV. Der Job liest die Buchungsbenachrichtigungen von heute und schickt eine zweisprachige Kurzmail (Vorlage `src/templates/Kurzmail.html`): Rezeption heute 14–18 Uhr geschlossen, Check-in 18–22 Uhr.
 
-Er läuft nur November bis März, Sonntag bis Donnerstag, 14 bis 18 Uhr (das Skript prüft das selbst):
+Er läuft nur November bis März, Sonntag bis Donnerstag, 8 bis 18 Uhr (das Skript prüft das selbst):
 
-    */15 14-17 * 1-3,11,12 0-4 cd /pfad/zu/Pre-Arrival && python3 src/run_kurzmail.py >> data/kurzmail.log 2>&1
+    */15 8-17 * 1-3,11,12 0-4 cd /pfad/zu/Pre-Arrival && python3 src/run_kurzmail.py >> data/kurzmail.log 2>&1
 
 Befehle:
 
@@ -87,7 +87,7 @@ Befehle:
 
 **Gesendet wird nur, wenn:** Benachrichtigung von heute (ab `KURZMAIL_AB_UHRZEIT`, Standard 05:00), Echtheitsprüfung bestanden (OTA: SPF, DKIM, DMARC; Website: DMARC), Anreise heute, heutige CSV importiert, Gast steht nicht darin (Adresse bzw. Buchungsnummer), nicht storniert, nicht auf der Ausnahmeliste, noch keine Kurzmail. Eine Änderung auf Anreise heute zählt wie eine Neubuchung. Nicht auswertbare Benachrichtigungen lösen im Live-Modus einmalig eine Warn-Mail an `SEND_ABSENDER` aus.
 
-**Grenzen:** Wer schon vor 14 Uhr eingecheckt hat, kann die Mail trotzdem bekommen. Stornos von Website-Buchungen werden nicht erkannt (kein Beispiel). Buchungen nach 17:45 Uhr, freitags, samstags und April bis Oktober bekommen keine Kurzmail.
+**Grenzen:** Wer schon eingecheckt hat, kann die Mail trotzdem bekommen. Stornos von Website-Buchungen werden nicht erkannt (kein Beispiel). Buchungen vor 8 Uhr (stehen meist schon in der CSV) und nach 17:45 Uhr, freitags, samstags und April bis Oktober bekommen keine Kurzmail.
 
 **Betriebsart:** `KURZMAIL_MODUS=vorschau` (Standard) oder `live`, unabhängig von `SEND_MODUS`. Protokoll in `kurzmail_log` (Schema v9), Löschfrist wie bei den übrigen Gästedaten. `SEND_KOPIE_AN` gilt auch hier.
 

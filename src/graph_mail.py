@@ -8,6 +8,8 @@ die auch für IMAP genutzt wird, idealerweise per Application Access Policy
 auf das Postfach info@babelfish-hostel.de beschränkt.
 
 Die Mail wird als MIME (base64) gesendet, damit HTML UND Text enthalten sind.
+Die Textteile sind base64-kodiert und die Zeilenenden CRLF: Mit quoted-printable und LF-Zeilenenden
+verstümmelte der Empfangsweg lange HTML-Zeilen (Zeichen durch "=" ersetzt).
 Graph liefert bei sendMail keine Message-ID zurück; wir erzeugen daher selbst
 eine Message-ID und tragen sie in den Kopf ein (steht danach im mail_log).
 """
@@ -16,6 +18,7 @@ import base64
 import json
 import urllib.error
 import urllib.request
+from email import policy
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
 from typing import Callable, Optional
@@ -42,8 +45,8 @@ def baue_mime(absender: str, an: str, betreff: str, html: str, text: str,
         msg["Reply-To"] = antwort_an
     if bcc:
         msg["Bcc"] = bcc    # Blindkopie: Graph liest die Empfänger aus dem MIME-Kopf, der Gast sieht sie nicht
-    msg.set_content(text)
-    msg.add_alternative(html, subtype="html")
+    msg.set_content(text, cte="base64")
+    msg.add_alternative(html, subtype="html", cte="base64")
     return msg
 
 
@@ -66,7 +69,7 @@ def hole_graph_token(tenant: str, client_id: str, secret: str) -> Callable[[], s
 def sende_mime(msg: EmailMessage, postfach: str, token: str, basis: str = GRAPH_BASIS,
                timeout: int = 30) -> str:
     """Sendet die MIME-Nachricht über /users/{postfach}/sendMail. Gibt die Message-ID zurück."""
-    daten = base64.b64encode(msg.as_bytes()).decode("ascii")
+    daten = base64.b64encode(msg.as_bytes(policy=policy.SMTP)).decode("ascii")
     req = urllib.request.Request(
         f"{basis}/users/{postfach}/sendMail", data=daten.encode("ascii"), method="POST",
         headers={"Authorization": f"Bearer {token}", "Content-Type": "text/plain"})
