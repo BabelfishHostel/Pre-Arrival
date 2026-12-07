@@ -68,7 +68,7 @@ Fällig sind Anreisen von heute bis heute + `SEND_TAGE_VORHER`, und nur für Gä
 
 ## Kurzmail am Anreisetag
 
-Wer nach dem CSV-Export für denselben Tag bucht, steht in keiner CSV. Der Job liest die Buchungsbenachrichtigungen von heute und schickt eine zweisprachige Kurzmail (Vorlage `src/templates/Kurzmail.html`): Rezeption heute 14–18 Uhr geschlossen, auch telefonisch nicht erreichbar, Check-in 18–22 Uhr.
+Wer nach dem CSV-Export für denselben Tag bucht, steht in keiner CSV. Der Job liest die Buchungsbenachrichtigungen von heute und schickt eine zweisprachige Kurzmail (Vorlage `src/templates/Kurzmail.html`): Rezeption heute 14–18 Uhr geschlossen, Check-in 18–22 Uhr.
 
 Er läuft nur November bis März, Sonntag bis Donnerstag, 14 bis 18 Uhr (das Skript prüft das selbst):
 
