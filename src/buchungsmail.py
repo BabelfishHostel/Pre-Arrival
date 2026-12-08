@@ -82,9 +82,16 @@ def pruefe_echtheit(msg: EmailMessage, quelle: str) -> None:
     kopf = msg.get_all("Authentication-Results") or []
     erg = " ".join(str(kopf[0]).split()).lower() if kopf else ""
     domain = "assd.com" if quelle == "ota" else "babelfish-hostel.de"
-    noetig = ["dmarc=pass", f"header.from={domain}"]
+    noetig = [f"header.from={domain}"]
     if quelle == "ota":
         noetig += ["spf=pass", "dkim=pass", f"header.d={domain}"]
+        # assd.com hat evtl. keinen (abrufbaren) DMARC-Eintrag: Exchange meldet
+        # dann "bestguesspass". Mit SPF und DKIM, beide zur Absenderdomain
+        # passend, ist die Mail trotzdem echt.
+        if not re.search(r"dmarc=(?:best[a-z]*)?pass(?![\w.-])", erg):
+            raise ParseFehler("Echtheitsprüfung nicht bestanden (dmarc=pass fehlt)")
+    else:
+        noetig.append("dmarc=pass")
     for teil in noetig:
         if not re.search(re.escape(teil) + r"(?![\w.-])", erg):
             raise ParseFehler(f"Echtheitsprüfung nicht bestanden ({teil} fehlt)")

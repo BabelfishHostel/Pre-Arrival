@@ -93,8 +93,23 @@ def test_parser():
     assert lies(roh("direkt_de", r=[("Subject: ", "Subject: AW: ")])) is None
 
 
+def test_dmarc_bestguesspass():
+    # assd.com ohne abrufbaren DMARC-Eintrag: Exchange meldet "bestguesspass"
+    assert lies(roh("ota_booking", r=[("dmarc=pass", "dmarc=bestguesspass")])).ref == "1111111111"
+    # bei Direktbuchungen (nur DMARC, kein DKIM) bleibt es streng
+    try:
+        lies(roh("direkt_de", r=[("dmarc=pass", "dmarc=bestguesspass")]))
+    except ParseFehler:
+        pass
+    else:
+        raise AssertionError("direkt bestguesspass")
+
+
 def test_parser_fehler():
     faelle = [
+        roh("ota_booking", r=[("dmarc=pass", "dmarc=none")]),
+        roh("ota_booking", r=[("dmarc=pass", "dmarc=bestguessfail")]),
+        roh("ota_booking", r=[("dmarc=pass", "dmarc=bestguesspass")], ) .replace(b"spf=pass", b"spf=fail"),
         roh("ota_booking", r=[("Arrival:", "Anreise:")]),
         roh("ota_booking", r=[("Guest Email:", "Mail:")]),
         roh("ota_booking", r=[("New booking", "New something")]),
