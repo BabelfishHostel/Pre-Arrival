@@ -164,7 +164,7 @@ def hole_mails(k: Konfig, heute: date, oeffne: Callable[[str], object]) -> tuple
                 gefunden, ordner = lese_postfach(imap, heute)
             finally:
                 imap.logout()
-        except (imaplib.IMAP4.error, OSError, RuntimeError) as exc:
+        except (imaplib.IMAP4.error, OSError, RuntimeError, ValueError) as exc:
             fehler.append(f"Postfach {postfach} nicht lesbar: {exc}")
             continue
         if postfach == k.postfach_ota and len(ordner) == 1:
@@ -376,7 +376,7 @@ def pruefe_zugriff(k: Konfig, heute: date, oeffne) -> int:
                 mails, ordner = lese_postfach(imap, heute)
             finally:
                 imap.logout()
-        except (imaplib.IMAP4.error, OSError, RuntimeError) as exc:
+        except (imaplib.IMAP4.error, OSError, RuntimeError, ValueError) as exc:
             print(f"FEHLER {postfach}: {exc}")
             code = 1
             continue

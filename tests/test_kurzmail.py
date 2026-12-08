@@ -248,6 +248,13 @@ def test_postfach():
     mails, fehler = rk.hole_mails(rk.Konfig(), HEUTE, oeffne)
     assert mails == [b"neu"] and len(fehler) == 1 and "booking@" in fehler[0]
 
+    # Ordnername mit Nicht-ASCII-Zeichen (Server liefert UTF-8): Fehlermeldung statt Absturz
+    class Utf8Imap(FakeImap):
+        ORDNER = FakeImap.ORDNER + ['(\\HasNoChildren) "/" "2026/12_Dezember\u00e4"'.encode("utf-8")]
+
+    mails, fehler = rk.hole_mails(rk.Konfig(), HEUTE, lambda p: Utf8Imap({"INBOX": [b"neu"]}))
+    assert len(fehler) == 2 and not mails, fehler
+
 
 def test_mime_ohne_verstuemmelung():
     """Regression: Mit quoted-printable und LF-Zeilenenden wurden im Empfangsweg Zeichen durch '=' ersetzt."""
