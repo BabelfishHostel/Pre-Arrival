@@ -225,8 +225,14 @@ def _warnen(conn, k: Konfig, erg: Ergebnis, msg, grund: str, heute: date, modus:
     erg.warnungen += 1
     if modus == "vorschau":
         return
+    ergebnis_zeile = ""
+    if grund.startswith("Echtheitsprüfung"):
+        # Prüfergebnis des eigenen Servers (Servernamen, SPF/DKIM/DMARC; keine Gästedaten)
+        kopf = msg.get_all("Authentication-Results") or []
+        ergebnis_zeile = ("Authentication-Results: "
+                          + (" ".join(str(kopf[0]).split())[:600] if kopf else "(fehlt)") + "\n\n")
     text = ("Eine Buchungsbenachrichtigung konnte nicht ausgewertet werden, es ging KEINE Kurzmail an den Gast.\n\n"
-            f"Betreff: {betreff}\nGrund: {grund}\n\n"
+            f"Betreff: {betreff}\nGrund: {grund}\n\n{ergebnis_zeile}"
             "Bitte prüfen, ob der Gast heute anreist, und ihn gegebenenfalls selbst informieren "
             "(Rezeption von 14 bis 18 Uhr geschlossen).")
     wmsg = baue_mime(k.absender, test_an if modus == "test" else k.absender,

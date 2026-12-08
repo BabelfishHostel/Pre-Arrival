@@ -200,6 +200,14 @@ def test_warnung_einmalig():
     assert not lauf(conn, [kaputt])[1].mails
 
 
+def test_warnung_mit_pruefergebnis():
+    conn = db()
+    erg, bote = lauf(conn, [roh("ota_booking", r=[("dkim=pass", "dkim=fail")])])
+    text = bote.mails[0].get_body(("plain",)).get_content()
+    assert "Echtheitsprüfung" in text and "Authentication-Results:" in text and "dkim=fail" in text
+    assert "guest.booking.com" not in text
+
+
 def test_fehler_beim_senden():
     conn = db()
     for _ in range(4):
