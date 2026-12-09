@@ -12,10 +12,15 @@ Verhalten:
     * Je RegNummer genau ein Gast; erneute Importe aktualisieren ihn.
     * Zeilen ganz ohne E-Mail-Adresse (z. B. Buchung vor Ort oder am Telefon)
       werden übersprungen und nur als Hinweis gezählt, nicht als Fehler.
-    * Hat eine Zeile mehr gefüllte Felder als die Kopfzeile Spalten (z. B. fehlt
-      "Paylink" in der Kopfzeile), wird nichts importiert (ImportFehler): sonst
-      gingen Felder wie der Paylink lautlos verloren und die Mail würde ohne
-      Zahlungsbereich versendet, was sich nicht mehr korrigieren lässt.
+    * Steht in einer Zeile ein ';' im Feld Strasse (genau ein Feld zu viel, danach passt die
+      Spalte Email), werden die Spalten korrigiert und die Zeile normal importiert.
+    * Hat eine einzelne Zeile mehr gefüllte Felder als die Kopfzeile Spalten (meist ein
+      ';' in einem Freitextfeld), gilt sie als fehlerhaft: sie wird nicht importiert (kein
+      Versand), steht in fehler_details, der Rest der Datei wird importiert.
+      Betrifft das mehr als die Hälfte der Zeilen (z. B. fehlt "Paylink" in der Kopfzeile),
+      wird nichts importiert (ImportFehler): sonst gingen Felder wie der Paylink lautlos
+      verloren und die Mail würde ohne Zahlungsbereich versendet, was sich nicht
+      mehr korrigieren lässt.
     * Fehlerhafte Zeilen (ungültige E-Mail, unlesbares Datum) werden
       übersprungen und im import_log vermerkt, der Rest wird importiert.
       Ist keine einzige Zeile lesbar, wird nichts importiert und nichts
@@ -145,6 +150,32 @@ def _rate(text: Optional[str]) -> Optional[str]:
 
 class ZeileOhneEmail(ValueError):
     """Zeile ohne jede E-Mail-Adresse: wird übersprungen, ist aber kein Datenfehler."""
+
+
+def _repariere_strasse(zeile: dict, kopf: List[str]) -> bool:
+    """Repariert eine Zeile, deren Feld Strasse ein ';' enthält (Spalten dahinter rutschen um eins).
+
+    Nur bei genau einem überzähligen Feld und nur, wenn danach in der Spalte Email wirklich
+    eine Adresse steht (vorher keine). Strasse und PLZ werden nicht verwendet, der Zusammenschluss
+    verändert deshalb keine versandrelevanten Daten. Die Zeile wird direkt verändert.
+
+    Returns:
+        True, wenn die Zeile repariert wurde.
+    """
+    extra = zeile.get(None) or []
+    if len(extra) != 1 or "Strasse" not in kopf or "Email" not in kopf:
+        return False
+    s, e = kopf.index("Strasse"), kopf.index("Email")
+    if s >= e or "@" in (zeile.get("Email") or ""):
+        return False
+    werte = [zeile.get(k) or "" for k in kopf] + [extra[0] or ""]
+    werte[s:s + 2] = [werte[s] + ";" + werte[s + 1]]
+    if "@" not in werte[e]:
+        return False
+    for k, w in zip(kopf, werte):
+        zeile[k] = w
+    zeile.pop(None, None)
+    return True
 
 
 def _zeile_lesen(zeile: dict) -> dict:
@@ -295,17 +326,29 @@ def importiere_csv(conn: sqlite3.Connection, pfad: Path) -> ImportErgebnis:
         )
         ergebnis.import_id = cur.lastrowid
 
+        zu_lang, erste_zu_lang = 0, None
         for zeile in leser:
             if not any((wert or "").strip() for wert in zeile.values()):
                 continue  # Leerzeile, z. B. am Dateiende
             ergebnis.gesamt += 1
+            if _repariere_strasse(zeile, kopf):
+                ergebnis.hinweise.append(
+                    f"Zeile {leser.line_num}: Semikolon im Feld Strasse, Spalten wurden korrigiert."
+                )
             zuviel = [w for w in (zeile.get(None) or []) if (w or "").strip()]
             if zuviel:
-                raise ImportFehler(
+                # Meist ein ';' in einem Freitextfeld: die Spalten dieser Zeile sind verschoben und
+                # nicht verlässlich, die Zeile wird deshalb nicht importiert (kein Versand). Ob die
+                # ganze Datei betroffen ist (Kopfzeile ohne Spalte), wird nach der Schleife geprüft.
+                zu_lang += 1
+                if erste_zu_lang is None:
+                    erste_zu_lang = (leser.line_num, len(zuviel))
+                ergebnis.fehler += 1
+                ergebnis.fehler_details.append(
                     f"Zeile {leser.line_num}: {len(zuviel)} gefüllte(s) Feld(er) mehr als die Kopfzeile "
-                    f"Spalten hat ({len(kopf)}). Fehlt eine Spalte in der Kopfzeile (z. B. Paylink)? "
-                    "Es wurde nichts importiert."
+                    f"Spalten hat ({len(kopf)}); Zeile nicht importiert (Semikolon in einem Textfeld?)."
                 )
+                continue
             try:
                 daten = _zeile_lesen(zeile)
             except ZeileOhneEmail as exc:
@@ -325,6 +368,16 @@ def importiere_csv(conn: sqlite3.Connection, pfad: Path) -> ImportErgebnis:
                 ergebnis.aktualisiert += 1
             else:
                 ergebnis.neu += 1
+
+        if zu_lang * 2 > ergebnis.gesamt:
+            # Mehr als die Hälfte der Zeilen zu lang: strukturelles Problem (z. B. fehlt "Paylink"
+            # in der Kopfzeile), sonst gingen Felder lautlos verloren. Rollback, nichts importiert.
+            nr, anzahl = erste_zu_lang
+            raise ImportFehler(
+                f"Zeile {nr}: {anzahl} gefüllte(s) Feld(er) mehr als die Kopfzeile "
+                f"Spalten hat ({len(kopf)}); {zu_lang} von {ergebnis.gesamt} Zeilen betroffen. "
+                "Fehlt eine Spalte in der Kopfzeile (z. B. Paylink)? Es wurde nichts importiert."
+            )
 
         if ergebnis.gesamt and ergebnis.fehler and ergebnis.fehler + ergebnis.ohne_email == ergebnis.gesamt:
             # Kein einziger Gast lesbar: vermutlich ein verändertes Dateiformat.

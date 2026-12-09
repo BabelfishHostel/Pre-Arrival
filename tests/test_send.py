@@ -536,6 +536,29 @@ def test_csv_schutz():
         assert conn.execute("SELECT COUNT(*) FROM arrivals").fetchone()[0] == 0
         assert conn.execute("SELECT COUNT(*) FROM import_log").fetchone()[0] == 0
     with tempfile.TemporaryDirectory() as tmp:
+        conn = verbinde(Path(tmp) / "z.sqlite")
+        init_db(conn)
+        # 1a. Semikolon im Feld Strasse: Zeile wird repariert und importiert
+        pfad = Path(tmp) / "y.csv"
+        z1 = _ZEILEN_NEU[0].replace(";Weg 5;", ";Weg; 5;")
+        pfad.write_bytes(("\r\n".join([KOPF_NEU, z1])).encode("utf-8"))
+        e = importiere_csv(conn, pfad)
+        assert (e.gesamt, e.neu, e.fehler) == (1, 1, 0), e
+        r = conn.execute("SELECT email, anreise, vorname, paylink FROM arrivals WHERE reg_nummer='90001'").fetchone()
+        assert r["email"] == "a@example.com" and r["anreise"] == "2026-11-13" and r["vorname"] == "Anna", dict(r)
+        assert r["paylink"] == "https://pay.example/1" and any("Strasse" in h for h in e.hinweise), e.hinweise
+        conn.execute("DELETE FROM arrivals"); conn.execute("DELETE FROM import_log"); conn.commit()
+        # 1b. Nur eine Zeile zu lang (Semikolon im Freitext): diese Zeile wird übersprungen, der Rest importiert
+        zeilen = list(_ZEILEN_NEU)
+        zeilen[0] = zeilen[0].replace(";Anna;", ";Anna;Zusatz;") + ";Extra"   # ein gefülltes Feld zu viel
+        pfad = Path(tmp) / "z.csv"
+        pfad.write_bytes(("\r\n".join([KOPF_NEU] + zeilen)).encode("utf-8"))
+        e = importiere_csv(conn, pfad)
+        assert e.fehler == 1 and "mehr als die Kopfzeile" in e.fehler_details[0] and "Zeile 2" in e.fehler_details[0], e
+        assert conn.execute("SELECT COUNT(*) FROM arrivals WHERE reg_nummer='90001'").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM arrivals WHERE reg_nummer='90002'").fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM import_log").fetchone()[0] == 1
+    with tempfile.TemporaryDirectory() as tmp:
         conn = verbinde(Path(tmp) / "t.sqlite")
         init_db(conn)
         # 2. Ungültige Adresse bleibt Fehler, fehlende Adresse nur Hinweis
