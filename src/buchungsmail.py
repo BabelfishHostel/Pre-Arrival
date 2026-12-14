@@ -127,9 +127,36 @@ def _datum(wert: str, fmt: str) -> date:
         raise ParseFehler("Anreisedatum nicht lesbar") from exc
 
 
+def _ota_email(text: str) -> str:
+    """Gästeadresse aus der OTA-Mail; die Fehlermeldung unterscheidet 'leer' und 'fehlt'.
+
+    Bei fehlendem Feld nennt sie die Feldnamen der Mail (nur die Beschriftungen vor dem
+    Doppelpunkt, keine Werte), damit ein geändertes Format ohne die Originalmail erkennbar ist.
+    """
+    treffer = re.search(r"^(?:Primary )?Guest Email:[ \t]*(\S*)", text, flags=re.M)
+    if treffer and treffer.group(1):
+        return _email(treffer.group(1))
+    # Manche Buchungen (Booking.com) liefern nur die Adresse des Buchenden.
+    booker = re.search(r"^Booker Email:[ \t]*(\S+)", text, flags=re.M)
+    if booker:
+        return _email(booker.group(1))
+    if treffer:
+        raise ParseFehler("Feld 'Guest Email' ist leer (der Kanal hat keine Gästeadresse übermittelt)")
+    felder = []
+    for name in re.findall(r"^([A-Za-z][A-Za-z ()./-]{0,40}):", text, flags=re.M):
+        if name not in felder:
+            felder.append(name)
+    raise ParseFehler("Feld 'Guest Email' nicht gefunden (Felder in der Mail: "
+                      + (", ".join(felder[:15]) or "keine") + ")")
+
+
 def _vorname_ota(text: str) -> Optional[str]:
-    treffer = re.search(r"^(?:Primary )?Guest Name:[ \t]*(.*)$", text, flags=re.M)
-    teile = treffer.group(1).split() if treffer else []
+    teile = []
+    for muster in (r"^(?:Primary )?Guest Name:[ \t]*(.*)$", r"^Booker Name:[ \t]*(.*)$"):
+        treffer = re.search(muster, text, flags=re.M)
+        teile = treffer.group(1).split() if treffer else []
+        if teile:
+            break
     return teile[0] if teile else None
 
 
@@ -144,7 +171,7 @@ def _lese_ota(msg: EmailMessage, datum: datetime) -> Buchung:
     text = _text(msg)
     return Buchung(
         quelle="ota", art=art, ref=ref, kanal=kanal.strip(),
-        email=_email(_feld(text, r"^(?:Primary )?Guest Email:[ \t]*(\S+)", "Guest Email")),
+        email=_ota_email(text),
         anreise=_datum(_feld(text, r"^Arrival:[ \t]*(\d{4}-\d{2}-\d{2})[ \t]*$", "Arrival"), "%Y-%m-%d"),
         vorname=_vorname_ota(text), datum=datum)
 

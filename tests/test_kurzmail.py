@@ -127,6 +127,33 @@ def test_parser_fehler():
         raise AssertionError(daten[:80])
 
 
+def test_ota_ohne_gastadresse():
+    """Leeres oder fehlendes Adressfeld: Grund nennt es genau, ohne Gästedaten."""
+    # Nur "Booker Email/Name": Adresse und Vorname daraus
+    booker = roh("ota_booking", r=[("Primary Guest Name: ERIKA BEISPIEL", "Booker Name: Max Muster"),
+                                   ("Primary Guest Email:", "Booker Email:")])
+    b = lies(booker)
+    assert b.email == "test.111@guest.booking.com" and b.vorname == "Max", b
+    # Guest Email leer, Booker Email gefüllt: die Booker-Adresse gilt
+    beide = roh("ota_booking", r=[("Primary Guest Email: test.111@guest.booking.com",
+                                   "Primary Guest Email:\nBooker Email: x.y@guest.booking.com")])
+    assert lies(beide).email == "x.y@guest.booking.com"
+    leer = roh("ota_booking", r=[("test.111@guest.booking.com", "")])
+    try:
+        lies(leer)
+        raise AssertionError("ParseFehler erwartet")
+    except ParseFehler as exc:
+        assert "ist leer" in str(exc) and "guest.booking.com" not in str(exc), exc
+    fehlt = roh("ota_booking", r=[("Primary Guest Email: test.111@guest.booking.com\n", "")])
+    try:
+        lies(fehlt)
+        raise AssertionError("ParseFehler erwartet")
+    except ParseFehler as exc:
+        m = str(exc)
+        assert "nicht gefunden" in m and "Arrival" in m and "Primary Guest Name" in m, m
+        assert "ERIKA" not in m and "BEISPIEL" not in m and "1111111111" not in m, m
+
+
 def test_zeitfenster():
     ja = [datetime(2026, 12, 6, 8, 0), datetime(2026, 12, 3, 17, 45), datetime(2027, 3, 1, 15, 0)]
     nein = [datetime(2026, 12, 4, 15, 0), datetime(2026, 12, 5, 15, 0), datetime(2026, 12, 3, 7, 59),
