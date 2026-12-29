@@ -89,6 +89,8 @@
 
        {{anrede}}   greeting line, e.g. "Hi Nico," / "Hi everyone,"
        {{anreise}}  formatted English style, e.g. "Fri, 9 Oct 2026"
+       {{anreise_lang}}  day and date of arrival without year, e.g. "Wednesday, 30 December"
+                         (only in the blocks checkin_pause / checkin_durchgehend)
        {{abreise}}  e.g. "Sun, 11 Oct 2026"
        {{naechte}}  e.g. "2 nights"
        {{gaeste}}   e.g. "1 guest" / "4 guests"
@@ -186,7 +188,7 @@
     <p style="margin-top:14px;">You have already paid a deposit, so your booking is guaranteed. You can use the following payment link to pay the remaining balance.</p>
     <!-- BLOCK:zahlung_rest:END -->
     <!-- BLOCK:zahlung_gesamt:START -->
-    <p style="margin-top:14px;">Your booking is guaranteed. You can use the following payment link to pay for your booking in advance.</p>
+    <p style="margin-top:14px;">Your booking is guaranteed. You can pay for it in advance using the link below &ndash; it makes check-in quicker, and it is what makes self check-in possible if you arrive outside reception hours.</p>
     <!-- BLOCK:zahlung_gesamt:END -->
     <!-- BLOCK:zahlung_bezahlt:START -->
     <p style="margin-top:14px;">Your booking has already been paid in full.</p>
@@ -208,55 +210,55 @@
     <!-- BLOCK:zahlung_agb:END -->
     <!-- BLOCK:zahlung:END -->
 
-    <h3 style="font-family:'Lora', Georgia, 'Times New Roman', serif; font-size:17px; color:#4a5429; padding:0 0 6px 0; margin:32px 0 0 0; border-bottom:2px solid #6b7a3a;">Check-in &amp; reception</h3>
+        <h3 style="font-family:'Lora', Georgia, 'Times New Roman', serif; font-size:17px; color:#4a5429; font-weight:700; padding:0 0 6px 0; margin:32px 0 0 0; border-bottom:2px solid #6b7a3a;">Check-in &amp; reception</h3>
 
-    <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin-top:14px;">
+    <!-- Weiche nach dem Anreisetag (rezeption.py): Winter und So-Do = PAUSE, sonst DURCHGEHEND. -->
+    <!-- BLOCK:checkin_pause:START -->
+    <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin-top:14px; background-color:#ffffff; border:1px solid #e0ddd3; border-top:3px solid #6b7a3a;">
+      <tr><td colspan="2" style="background-color:#eef0e6; padding:9px 16px;"><span style="font-family:Arial, Helvetica, sans-serif; font-size:12px; text-transform:uppercase; font-weight:700; color:#6b7a3a; letter-spacing:0.5px;">Check-in</span> &nbsp;<span style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c;">on <strong>{{anreise_lang}}</strong></span></td></tr>
       <tr>
-        <td width="49%" valign="top" style="background-color:#ffffff; border:1px solid #e0ddd3; border-top:3px solid #6b7a3a; padding:12px 16px;">
-          <span style="font-size:12px; text-transform:uppercase; font-weight:700; color:#6b7a3a; letter-spacing:0.5px;">Check-in</span><br>
-          <span style="font-family:'Lora', Georgia, 'Times New Roman', serif; font-size:20px; font-weight:700; color:#2c2c2c;">from 14:00</span>
-        </td>
-        <td width="2%">&nbsp;</td>
-        <td width="49%" valign="top" style="background-color:#ffffff; border:1px solid #e0ddd3; border-top:3px solid #6b7a3a; padding:12px 16px;">
-          <span style="font-size:12px; text-transform:uppercase; font-weight:700; color:#6b7a3a; letter-spacing:0.5px;">Check-out</span><br>
-          <span style="font-family:'Lora', Georgia, 'Times New Roman', serif; font-size:20px; font-weight:700; color:#2c2c2c;">until 11:00</span>
-        </td>
+        <td width="30%" valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;">8:00<br>to&nbsp;14:00</td>
+        <td valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;"><strong>Drop your luggage</strong>, check-in before 14:00 only if your room is already ready</td>
       </tr>
+      <tr>
+        <td width="30%" valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;">14:00<br>to&nbsp;18:00</td>
+        <td valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;"><strong>Self check-in</strong> by arrangement, reception closed</td>
+      </tr>
+      <tr>
+        <td width="30%" valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;">18:00<br>to&nbsp;22:00</td>
+        <td valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;"><strong>Check-in at reception</strong></td>
+      </tr>
+      <tr>
+        <td width="30%" valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;">from&nbsp;22:00</td>
+        <td valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;"><strong>Self check-in</strong> by arrangement, reception closed</td>
+      </tr>
+      <tr><td colspan="2" style="padding:10px 16px; border-top:2px solid #6b7a3a;"><span style="font-family:Arial, Helvetica, sans-serif; font-size:12px; text-transform:uppercase; font-weight:700; color:#6b7a3a; letter-spacing:0.5px;">Check-out</span> &nbsp;<span style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; ">on the day of departure</span> <span style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; font-weight:700;">until 11:00</span></td></tr>
+    </table>
+    <!-- BLOCK:checkin_pause:END -->
+    <!-- BLOCK:checkin_durchgehend:START -->
+    <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin-top:14px; background-color:#ffffff; border:1px solid #e0ddd3; border-top:3px solid #6b7a3a;">
+      <tr><td colspan="2" style="background-color:#eef0e6; padding:9px 16px;"><span style="font-family:Arial, Helvetica, sans-serif; font-size:12px; text-transform:uppercase; font-weight:700; color:#6b7a3a; letter-spacing:0.5px;">Check-in</span> &nbsp;<span style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c;">on <strong>{{anreise_lang}}</strong></span></td></tr>
+      <tr>
+        <td width="30%" valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;">8:00<br>to&nbsp;14:00</td>
+        <td valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;"><strong>Drop your luggage</strong>, check-in before 14:00 only if your room is already ready</td>
+      </tr>
+      <tr>
+        <td width="30%" valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;">14:00<br>to&nbsp;22:00</td>
+        <td valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;"><strong>Check-in at reception</strong></td>
+      </tr>
+      <tr>
+        <td width="30%" valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;">from&nbsp;22:00</td>
+        <td valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;"><strong>Self check-in</strong> by arrangement, reception closed</td>
+      </tr>
+      <tr><td colspan="2" style="padding:10px 16px; border-top:2px solid #6b7a3a;"><span style="font-family:Arial, Helvetica, sans-serif; font-size:12px; text-transform:uppercase; font-weight:700; color:#6b7a3a; letter-spacing:0.5px;">Check-out</span> &nbsp;<span style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; ">on the day of departure</span> <span style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; font-weight:700;">until 11:00</span></td></tr>
+    </table>
+    <!-- BLOCK:checkin_durchgehend:END -->
+
+    <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin-top:16px;">
+      <tr><td style="background-color:#eef0e6; border-left:4px solid #6b7a3a; padding:10px 14px; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c;"><strong>Let us know in advance.</strong> For self check-in or an earlier check-in, please tell us roughly when you expect to arrive &ndash; ideally by email to <a href="mailto:info@babelfish-hostel.de" style="color:#6b7a3a;">info@babelfish-hostel.de</a>, or call us on <a href="tel:+499313040430" style="color:#6b7a3a;">+49&nbsp;931&nbsp;3040430</a> if it is short notice. For self check-in you get a QR code for our key safe. We do not send it automatically; we arrange it with you personally, and it requires a paid booking.</td></tr>
     </table>
 
-    <p style="margin:24px 0 8px 0; font-size:12px; text-transform:uppercase; font-weight:700; color:#6b7a3a; letter-spacing:0.5px;">Reception hours</p>
-    <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color:#ffffff; border:1px solid #e0ddd3;">
-      <tr>
-        <th style="background-color:#eef0e6; color:#4a5429; text-align:left; font-size:12px; text-transform:uppercase; padding:8px 12px;" width="38%">Period</th>
-        <th style="background-color:#eef0e6; color:#4a5429; text-align:left; font-size:12px; text-transform:uppercase; padding:8px 12px;" width="18%">Days</th>
-        <th style="background-color:#eef0e6; color:#4a5429; text-align:left; font-size:12px; text-transform:uppercase; padding:8px 12px;" width="44%">Hours</th>
-      </tr>
-      <tr>
-        <td rowspan="2" valign="top" style="padding:10px 12px; border-top:1px solid #e0ddd3; font-weight:700;">1 November &ndash; 31 March</td>
-        <td style="padding:10px 12px; border-top:1px solid #e0ddd3;">Sun&ndash;Thu</td>
-        <td style="padding:10px 12px; border-top:1px solid #e0ddd3;">8:00&ndash;14:00 and 18:00&ndash;22:00</td>
-      </tr>
-      <tr>
-        <td style="padding:10px 12px; border-top:1px solid #e0ddd3;">Fri&ndash;Sat</td>
-        <td style="padding:10px 12px; border-top:1px solid #e0ddd3;">8:00&ndash;22:00</td>
-      </tr>
-      <tr>
-        <td valign="top" style="padding:10px 12px; border-top:2px solid #6b7a3a; font-weight:700;">1 April &ndash; 31 October</td>
-        <td style="padding:10px 12px; border-top:2px solid #6b7a3a;">daily</td>
-        <td style="padding:10px 12px; border-top:2px solid #6b7a3a;">8:00&ndash;22:00</td>
-      </tr>
-    </table>
-
-    <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin-top:14px;">
-      <tr>
-        <td style="background-color:#eef0e6; border-left:4px solid #6b7a3a; padding:10px 14px;">
-          <strong>Arriving outside reception hours?</strong>
-          This also applies in winter: from November to March, reception is closed Sunday to Thursday between 14:00 and 18:00. Please let us know in advance, ideally by the day before you arrive, and tell us your approximate arrival time &ndash; call <a href="tel:+499313040430">+49&nbsp;931&nbsp;3040430</a> or email <a href="mailto:info@babelfish-hostel.de">info@babelfish-hostel.de</a>. We&rsquo;ll then check with you whether self check-in is possible.
-        </td>
-      </tr>
-    </table>
-
-    <h3 style="font-family:'Lora', Georgia, 'Times New Roman', serif; font-size:17px; color:#4a5429; padding:0 0 6px 0; margin:32px 0 0 0; border-bottom:2px solid #6b7a3a;">What's on in Würzburg</h3>
+<h3 style="font-family:'Lora', Georgia, 'Times New Roman', serif; font-size:17px; color:#4a5429; padding:0 0 6px 0; margin:32px 0 0 0; border-bottom:2px solid #6b7a3a;">What's on in Würzburg</h3>
 
     <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin-top:14px;">
       <tr>

@@ -33,6 +33,7 @@ Relative Pfade in der `.env` (z. B. `DB_PATH=data/pre_arrival.sqlite`) gelten ab
 | `run_daily.py` | Tagesjob für den Cronjob: Ingest, dann Vorschau oder Versand, mit Lock und Healthcheck |
 | `run_send.py` | Versand-Job (Trockenlauf, Testversand, live) |
 | `render.py` | Vorlage füllen: Blöcke, Anrede, Datums-/Betragsformate |
+| `rezeption.py` | Winterregel der Rezeption (Weiche PAUSE / DURCHGEHEND), gilt für Pre-Arrival-Mail und Kurzmail |
 | `events.py` | Veranstaltungen aus dem Google Sheet, mit Fallback |
 | `graph_mail.py` | Versand über Microsoft Graph `sendMail` (HTML + Text) |
 | `db_status.py`, `imap_diagnose.py` | Diagnose (Datenbankstand ohne Personendaten, Postfach-Prüfung) |
@@ -90,6 +91,22 @@ Befehle:
 **Grenzen:** Wer schon eingecheckt hat, kann die Mail trotzdem bekommen. Stornos von Website-Buchungen werden nicht erkannt (kein Beispiel). Buchungen vor 8 Uhr (stehen meist schon in der CSV) und nach 17:45 Uhr, freitags, samstags und April bis Oktober bekommen keine Kurzmail.
 
 **Betriebsart:** `KURZMAIL_MODUS=vorschau` (Standard) oder `live`, unabhängig von `SEND_MODUS`. Protokoll in `kurzmail_log` (Schema v9), Löschfrist wie bei den übrigen Gästedaten. `SEND_KOPIE_AN` gilt auch hier.
+
+## Check-in-Tabelle der Pre-Arrival-Mail (Weiche)
+
+Die Mail zeigt nur den Anreisetag des Gasts: links die Ankunftszeit, rechts was dann geht. Zwei Blöcke in der Vorlage, genau einer bleibt stehen (Regel in `src/rezeption.py`, maßgeblich ist der **Anreisetag**, nicht der Versandtag):
+
+| Zustand | Wann | Block |
+|---|---|---|
+| PAUSE | Anreisetag 1. November bis 31. März **und** Sonntag bis Donnerstag (Rezeption 14–18 Uhr geschlossen) | `checkin_pause` |
+| DURCHGEHEND | sonst (Sommer jeden Tag, Winter Freitag/Samstag): Rezeption 8–22 Uhr | `checkin_durchgehend` |
+
+* Platzhalter `{{anreise_lang}}`: Wochentag und Datum ohne Jahr ("Mittwoch, 30. Dezember" / "Wednesday, 30 December").
+* Bei mehreren Pfaden einer Buchung gilt die erste Anreise.
+* Fehlt das Anreisedatum, bricht `render_html` mit `ValueError` ab: die Mail geht nicht raus (keine Rückfall-Tabelle, der CSV-Import lässt solche Zeilen ohne Datum ohnehin nicht zu).
+* Die Kurzmail nutzt dieselbe Regel (`MONATE_IM_FENSTER`, `TAGE_IM_FENSTER` stammen aus `rezeption.py`). Ändern sich die Zeiten, nur dort ändern und die Texte der Vorlagen anpassen.
+* Der Zahlungshinweis zum Self-Check-in steht nur in der Variante `zahlung_gesamt`.
+* Test: `test_checkin_weiche` in `tests/test_send.py`.
 
 ## Tests
 

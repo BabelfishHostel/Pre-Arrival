@@ -47,14 +47,15 @@ from imap_anhang_abruf import verbinde as imap_verbinde
 from render import VORLAGEN_DIR, anrede, html_zu_text
 from run_daily import _lock_holen, loesche_alte_vorschauen
 from run_ingest import STANDARD_ENV, _anmeldung, lade_env, pfad_aus_env
+from rezeption import PAUSE_WOCHENTAGE, WINTER_MONATE
 from run_send import AUSNAHMEN_STANDARD, VORLAGE, graph_zugang, ist_ausgenommen, lade_ausnahmen
 
 log = logging.getLogger("run_kurzmail")
 
 BETREFF = ("Deine Anreise heute: Rezeption von 14 bis 18 Uhr geschlossen / "
            "Arriving today: reception closed 2–6 pm")
-MONATE_IM_FENSTER = (11, 12, 1, 2, 3)
-TAGE_IM_FENSTER = (6, 0, 1, 2, 3)          # date.weekday(): So, Mo, Di, Mi, Do
+MONATE_IM_FENSTER = WINTER_MONATE           # Regel steht in rezeption.py (gilt auch für die Pre-Arrival-Mail)
+TAGE_IM_FENSTER = PAUSE_WOCHENTAGE          # date.weekday(): So, Mo, Di, Mi, Do
 FENSTER_VON, FENSTER_BIS = time(8, 0), time(18, 0)
 MAX_VERSUCHE = 3
 IMAP_MONAT = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")

@@ -14,6 +14,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from rezeption import DURCHGEHEND, PAUSE, weichenstellung
 from leistungen import leistungen_html, mehrere_pfade, parse_leistungen, parse_pfade, pfade_html
 
 VORLAGEN_DIR = Path(__file__).resolve().parent / "templates"
@@ -36,6 +37,24 @@ def datum_lang(d: date, sprache: str) -> str:
     """'Fr, 9. Okt 2026' bzw. 'Fri, 9 Oct 2026'."""
     wt, mo = WOCHENTAG[sprache][d.weekday()], MONAT[sprache][d.month - 1]
     return f"{wt}, {d.day}. {mo} {d.year}" if sprache == "de" else f"{wt}, {d.day} {mo} {d.year}"
+
+
+WOCHENTAG_VOLL = {
+    "de": ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"],
+    "en": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+}
+MONAT_VOLL = {
+    "de": ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober",
+           "November", "Dezember"],
+    "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+           "November", "December"],
+}
+
+
+def datum_voll(d: date, sprache: str) -> str:
+    """'Mittwoch, 30. Dezember' bzw. 'Wednesday, 30 December' (ohne Jahr)."""
+    wt, mo = WOCHENTAG_VOLL[sprache][d.weekday()], MONAT_VOLL[sprache][d.month - 1]
+    return f"{wt}, {d.day}. {mo}" if sprache == "de" else f"{wt}, {d.day} {mo}"
 
 
 def datum_kurz(d: date, sprache: str) -> str:
@@ -188,6 +207,7 @@ def lade_vorlage(sprache: str) -> str:
 def render_html(vorlage: str, d: MailDaten) -> str:
     """Füllt die Vorlage. Wirft ValueError, wenn Platzhalter übrig bleiben."""
     s = d.sprache
+    weiche = weichenstellung(d.anreise)   # zuerst: ohne Anreisedatum geht keine Mail raus (ValueError)
     # Entwickler-Kommentar (enthält Beispiel-Platzhalter) entfernen
     text = re.sub(r"<!-- =+.*?=+ -->\s*", "", vorlage, flags=re.S)
 
@@ -212,6 +232,10 @@ def render_html(vorlage: str, d: MailDaten) -> str:
     positionen = parse_leistungen(d.leistungen)
     text = _block_behalten(text, "leistungen") if positionen else _block_entfernen(text, "leistungen")
 
+    # Check-in-Tabelle: Weiche nach dem Anreisetag (bei mehreren Pfaden gilt die erste Anreise, d.anreise).
+    text = _block_behalten(text, "checkin_pause") if weiche == PAUSE else _block_entfernen(text, "checkin_pause")
+    text = _block_behalten(text, "checkin_durchgehend") if weiche == DURCHGEHEND else _block_entfernen(text, "checkin_durchgehend")
+
     mehrpfad = mehrere_pfade(d.pfade)
     text = _block_entfernen(text, "einzelpfad") if mehrpfad else _block_behalten(text, "einzelpfad")
     text = _block_behalten(text, "mehrpfad") if mehrpfad else _block_entfernen(text, "mehrpfad")
@@ -224,6 +248,7 @@ def render_html(vorlage: str, d: MailDaten) -> str:
         "anrede": anrede(d.vorname, s),
         "buchungsnummer": html.escape(d.buchungsnummer),
         "anreise": datum_lang(d.anreise, s),
+        "anreise_lang": datum_voll(d.anreise, s),
         "abreise": datum_lang(d.abreise, s),
         "naechte": naechte_text(max((d.abreise - d.anreise).days, 1), s),
         "gaeste": gaeste_text(d.personen, s),
@@ -250,6 +275,7 @@ def html_zu_text(h: str) -> str:
     """Einfache Text-Alternative aus dem HTML (für Mailclients ohne HTML)."""
     t = re.sub(r"(?s)<!--.*?-->", "", h)
     t = re.sub(r"(?is)<(style|head|script).*?</\1>", "", t)
+    t = re.sub(r"(?i)<br\s*/?>(?=\w+&nbsp;\d)", " ", t)   # Zeitangabe '8:00<br>bis&nbsp;14:00' bleibt in einer Zeile
     t = re.sub(r"(?i)<br\s*/?>", "\n", t)
     t = re.sub(r"(?i)<a\s[^>]*href=\"([^\"]+)\"[^>]*>(.*?)</a>", r"\2 (\1)", t, flags=re.S)
     t = re.sub(r"(?i)</td>", " ", t)

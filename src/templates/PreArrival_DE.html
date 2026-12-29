@@ -99,6 +99,9 @@
                               zwingend die RegNummer aus der CSV –
                               mit ASSD abgleichen!)
           {{anreise}}         formatiert, z.B. "Fr, 9. Okt 2026"
+          {{anreise_lang}}    Wochentag und Datum der Anreise ohne Jahr, z.B.
+                              "Mittwoch, 30. Dezember" (nur in den Blöcken
+                              checkin_pause / checkin_durchgehend)
           {{abreise}}         formatiert, z.B. "So, 11. Okt 2026"
           {{naechte}}         z.B. "2 Nächte"
           {{gaeste}}          z.B. "1 Gast" / "4 Gaeste"
@@ -137,6 +140,15 @@
           einzelpfad              Anreise/Abreise/Dauer/Gäste (ein Pfad)
           mehrpfad                Pfadliste {{pfade_html}} statt
                                   einzelpfad (CSV Pfade mit > 1 Pfad)
+
+        Check-in-Tabelle (Weiche nach dem ANREISETAG, Regel in
+        src/rezeption.py, genau einer der beiden Blöcke bleibt stehen):
+
+          checkin_pause           Winter (1.11.-31.3.) UND So-Do:
+                                  Rezeption 14-18 Uhr geschlossen
+          checkin_durchgehend     alle anderen Tage: durchgehend 8-22 Uhr
+          Bei mehreren Pfaden gilt die erste Anreise. Fehlt das Datum,
+          bricht das Rendern mit ValueError ab (keine Mail).
 
         Nicht verwendete Blöcke werden samt Markern entfernt.
 
@@ -255,7 +267,7 @@
     <p style="margin-top:14px;">Du hast bereits eine Anzahlung geleistet, Deine Buchung ist garantiert. Mit folgendem Bezahllink kannst Du den Restbetrag bezahlen.</p>
     <!-- BLOCK:zahlung_rest:END -->
     <!-- BLOCK:zahlung_gesamt:START -->
-    <p style="margin-top:14px;">Deine Buchung ist garantiert. Mit folgendem Bezahllink kannst Du die Buchung im Voraus bezahlen.</p>
+    <p style="margin-top:14px;">Deine Buchung ist garantiert. Mit dem Bezahllink kannst Du sie schon vorab bezahlen &ndash; das macht den Check-in schneller und ist die Voraussetzung f&uuml;r einen Self-Check-in, falls Du au&szlig;erhalb der Rezeptionszeiten ankommst.</p>
     <!-- BLOCK:zahlung_gesamt:END -->
     <!-- BLOCK:zahlung_bezahlt:START -->
     <p style="margin-top:14px;">Deine Buchung ist bereits komplett bezahlt.</p>
@@ -280,56 +292,55 @@
     <!-- BLOCK:zahlung_agb:END -->
     <!-- BLOCK:zahlung:END -->
 
-    <h3 style="font-family:'Lora', Georgia, 'Times New Roman', serif; font-size:17px; color:#4a5429; padding:0 0 6px 0; margin:32px 0 0 0; border-bottom:2px solid #6b7a3a;">Check-in &amp; Rezeption</h3>
+        <h3 style="font-family:'Lora', Georgia, 'Times New Roman', serif; font-size:17px; color:#4a5429; font-weight:700; padding:0 0 6px 0; margin:32px 0 0 0; border-bottom:2px solid #6b7a3a;">Check-in &amp; Rezeption</h3>
 
-    <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin-top:14px;">
+    <!-- Weiche nach dem Anreisetag (rezeption.py): Winter und So-Do = PAUSE, sonst DURCHGEHEND. -->
+    <!-- BLOCK:checkin_pause:START -->
+    <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin-top:14px; background-color:#ffffff; border:1px solid #e0ddd3; border-top:3px solid #6b7a3a;">
+      <tr><td colspan="2" style="background-color:#eef0e6; padding:9px 16px;"><span style="font-family:Arial, Helvetica, sans-serif; font-size:12px; text-transform:uppercase; font-weight:700; color:#6b7a3a; letter-spacing:0.5px;">Check-in</span> &nbsp;<span style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c;">am <strong>{{anreise_lang}}</strong></span></td></tr>
       <tr>
-        <td width="49%" valign="top" style="background-color:#ffffff; border:1px solid #e0ddd3; border-top:3px solid #6b7a3a; padding:12px 16px;">
-          <span style="font-size:12px; text-transform:uppercase; font-weight:700; color:#6b7a3a; letter-spacing:0.5px;">Check-in</span><br>
-          <span style="font-family:'Lora', Georgia, 'Times New Roman', serif; font-size:20px; font-weight:700; color:#2c2c2c;">ab 14:00 Uhr</span>
-        </td>
-        <td width="2%">&nbsp;</td>
-        <td width="49%" valign="top" style="background-color:#ffffff; border:1px solid #e0ddd3; border-top:3px solid #6b7a3a; padding:12px 16px;">
-          <span style="font-size:12px; text-transform:uppercase; font-weight:700; color:#6b7a3a; letter-spacing:0.5px;">Check-out</span><br>
-          <span style="font-family:'Lora', Georgia, 'Times New Roman', serif; font-size:20px; font-weight:700; color:#2c2c2c;">bis 11:00 Uhr</span>
-        </td>
+        <td width="30%" valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;">8:00<br>bis&nbsp;14:00</td>
+        <td valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;"><strong>Gepäck abgeben</strong>, Check-in vor 14:00 Uhr nur wenn Dein Zimmer schon fertig ist</td>
       </tr>
+      <tr>
+        <td width="30%" valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;">14:00<br>bis&nbsp;18:00</td>
+        <td valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;"><strong>Self-Check-in</strong> nach Absprache, Rezeption geschlossen</td>
+      </tr>
+      <tr>
+        <td width="30%" valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;">18:00<br>bis&nbsp;22:00</td>
+        <td valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;"><strong>Check-in an der Rezeption</strong></td>
+      </tr>
+      <tr>
+        <td width="30%" valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;">ab&nbsp;22:00</td>
+        <td valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;"><strong>Self-Check-in</strong> nach Absprache, Rezeption geschlossen</td>
+      </tr>
+      <tr><td colspan="2" style="padding:10px 16px; border-top:2px solid #6b7a3a;"><span style="font-family:Arial, Helvetica, sans-serif; font-size:12px; text-transform:uppercase; font-weight:700; color:#6b7a3a; letter-spacing:0.5px;">Check-out</span> &nbsp;<span style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; ">am Abreisetag</span> <span style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; font-weight:700;">bis 11:00 Uhr</span></td></tr>
+    </table>
+    <!-- BLOCK:checkin_pause:END -->
+    <!-- BLOCK:checkin_durchgehend:START -->
+    <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin-top:14px; background-color:#ffffff; border:1px solid #e0ddd3; border-top:3px solid #6b7a3a;">
+      <tr><td colspan="2" style="background-color:#eef0e6; padding:9px 16px;"><span style="font-family:Arial, Helvetica, sans-serif; font-size:12px; text-transform:uppercase; font-weight:700; color:#6b7a3a; letter-spacing:0.5px;">Check-in</span> &nbsp;<span style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c;">am <strong>{{anreise_lang}}</strong></span></td></tr>
+      <tr>
+        <td width="30%" valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;">8:00<br>bis&nbsp;14:00</td>
+        <td valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;"><strong>Gepäck abgeben</strong>, Check-in vor 14:00 Uhr nur wenn Dein Zimmer schon fertig ist</td>
+      </tr>
+      <tr>
+        <td width="30%" valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;">14:00<br>bis&nbsp;22:00</td>
+        <td valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;"><strong>Check-in an der Rezeption</strong></td>
+      </tr>
+      <tr>
+        <td width="30%" valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;">ab&nbsp;22:00</td>
+        <td valign="top" style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; padding:10px 16px; border-top:1px solid #e0ddd3;"><strong>Self-Check-in</strong> nach Absprache, Rezeption geschlossen</td>
+      </tr>
+      <tr><td colspan="2" style="padding:10px 16px; border-top:2px solid #6b7a3a;"><span style="font-family:Arial, Helvetica, sans-serif; font-size:12px; text-transform:uppercase; font-weight:700; color:#6b7a3a; letter-spacing:0.5px;">Check-out</span> &nbsp;<span style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; ">am Abreisetag</span> <span style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c; font-weight:700;">bis 11:00 Uhr</span></td></tr>
+    </table>
+    <!-- BLOCK:checkin_durchgehend:END -->
+
+    <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin-top:16px;">
+      <tr><td style="background-color:#eef0e6; border-left:4px solid #6b7a3a; padding:10px 14px; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2c2c2c;"><strong>Vorher absprechen.</strong> Für einen Self-Check-in oder einen früheren Check-in sag uns bitte Bescheid und nenn uns Deine ungefähre Ankunftszeit &ndash; am besten per E-Mail an <a href="mailto:info@babelfish-hostel.de" style="color:#6b7a3a;">info@babelfish-hostel.de</a>, bei kurzfristiger Anreise ruf uns an unter <a href="tel:+499313040430" style="color:#6b7a3a;">+49&nbsp;931&nbsp;3040430</a>. Beim Self-Check-in bekommst Du einen QR-Code für unseren Schlüsseltresor. Den schicken wir nicht automatisch, wir stimmen ihn persönlich mit Dir ab, und er setzt eine bezahlte Buchung voraus.</td></tr>
     </table>
 
-    <p style="margin:24px 0 8px 0; font-size:12px; text-transform:uppercase; font-weight:700; color:#6b7a3a; letter-spacing:0.5px;">Rezeptionszeiten</p>
-    <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color:#ffffff; border:1px solid #e0ddd3;">
-      <tr>
-        <th style="background-color:#eef0e6; color:#4a5429; text-align:left; font-size:12px; text-transform:uppercase; padding:8px 12px;" width="38%">Zeitraum</th>
-        <th style="background-color:#eef0e6; color:#4a5429; text-align:left; font-size:12px; text-transform:uppercase; padding:8px 12px;" width="18%">Tage</th>
-        <th style="background-color:#eef0e6; color:#4a5429; text-align:left; font-size:12px; text-transform:uppercase; padding:8px 12px;" width="44%">Uhrzeiten</th>
-      </tr>
-      <tr>
-        <td rowspan="2" valign="top" style="padding:10px 12px; border-top:1px solid #e0ddd3; font-weight:700;">1. November &ndash; 31. März</td>
-        <td style="padding:10px 12px; border-top:1px solid #e0ddd3;">So&ndash;Do</td>
-        <td style="padding:10px 12px; border-top:1px solid #e0ddd3;">8:00&ndash;14:00 und 18:00&ndash;22:00 Uhr</td>
-      </tr>
-      <tr>
-        <td style="padding:10px 12px; border-top:1px solid #e0ddd3;">Fr&ndash;Sa</td>
-        <td style="padding:10px 12px; border-top:1px solid #e0ddd3;">8:00&ndash;22:00 Uhr</td>
-      </tr>
-      <tr>
-        <td valign="top" style="padding:10px 12px; border-top:2px solid #6b7a3a; font-weight:700;">1. April &ndash; 31. Oktober</td>
-        <td style="padding:10px 12px; border-top:2px solid #6b7a3a;">täglich</td>
-        <td style="padding:10px 12px; border-top:2px solid #6b7a3a;">8:00&ndash;22:00 Uhr</td>
-      </tr>
-    </table>
-
-    <!-- Spätanreise (Text mit dem Hostel abgestimmt). -->
-    <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin-top:14px;">
-      <tr>
-        <td style="background-color:#eef0e6; border-left:4px solid #6b7a3a; padding:10px 14px;">
-          <strong>Kommst Du außerhalb der Rezeptionszeiten an?</strong>
-          Das gilt auch für den Winter: Von November bis März ist die Rezeption sonntags bis donnerstags zwischen 14:00 und 18:00&nbsp;Uhr geschlossen. Sag uns bitte vorher Bescheid, am besten bis zum Tag vor Deiner Anreise, und nenne uns Deine ungefähre Ankunftszeit &ndash; telefonisch unter <a href="tel:+499313040430">+49&nbsp;931&nbsp;3040430</a> oder per E-Mail an <a href="mailto:info@babelfish-hostel.de">info@babelfish-hostel.de</a>. Wir klären dann mit Dir, ob ein Self-Check-in möglich ist.
-        </td>
-      </tr>
-    </table>
-
-    <h3 style="font-family:'Lora', Georgia, 'Times New Roman', serif; font-size:17px; color:#4a5429; padding:0 0 6px 0; margin:32px 0 0 0; border-bottom:2px solid #6b7a3a;">Das ist in Würzburg los</h3>
+<h3 style="font-family:'Lora', Georgia, 'Times New Roman', serif; font-size:17px; color:#4a5429; padding:0 0 6px 0; margin:32px 0 0 0; border-bottom:2px solid #6b7a3a;">Das ist in Würzburg los</h3>
 
     <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin-top:14px;">
       <tr>

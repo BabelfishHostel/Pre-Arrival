@@ -82,11 +82,11 @@ def test_rabatt_pfade_kuenstler():
     normal = render_html(lade_vorlage("de"), daten())
     assert "Anzahlung fällig" in normal and "AGB" in normal and "Zahle gerne" not in normal
 
-    # Rezeptionstext
-    assert "Von November bis März ist die Rezeption sonntags bis donnerstags" in normal
-    assert 'href="tel:+499313040430"' in normal and "Self-Check-in" in normal
+    # Check-in-Tabelle (Details: test_checkin_weiche)
+    assert 'href="tel:+499313040430"' in normal and "Self-Check-in" in normal and "Vorher absprechen" in normal
+    assert "Rezeptionszeiten</p>" not in normal      # alte Jahreszeiten-Tabelle entfällt
     ene = render_html(lade_vorlage("en"), daten(sprache="en"))
-    assert "from November to March" in ene and "self check-in" in ene
+    assert "self check-in" in ene.lower() and "Let us know in advance" in ene
 
 
 def test_import_pfade_kuenstler_checkio():
@@ -149,8 +149,11 @@ def test_bloecke():
                            "A deposit is due for your booking and has not been paid yet. Please use the following payment link, otherwise we cannot guarantee your booking."),
              "rest": ("Du hast bereits eine Anzahlung geleistet, Deine Buchung ist garantiert. Mit folgendem Bezahllink kannst Du den Restbetrag bezahlen.",
                       "You have already paid a deposit, so your booking is guaranteed. You can use the following payment link to pay the remaining balance."),
-             "gesamt": ("Deine Buchung ist garantiert. Mit folgendem Bezahllink kannst Du die Buchung im Voraus bezahlen.",
-                        "Your booking is guaranteed. You can use the following payment link to pay for your booking in advance.")}
+             "gesamt": ("Deine Buchung ist garantiert. Mit dem Bezahllink kannst Du sie schon vorab bezahlen &ndash; das macht den "
+                        "Check-in schneller und ist die Voraussetzung f&uuml;r einen Self-Check-in, falls Du au&szlig;erhalb der "
+                        "Rezeptionszeiten ankommst.",
+                        "Your booking is guaranteed. You can pay for it in advance using the link below &ndash; it makes check-in "
+                        "quicker, and it is what makes self check-in possible if you arrive outside reception hours.")}
     # Entscheidung allein aus Paylink, Vorausdatum und Schon_eingegangen (Kanal und Rate spielen keine Rolle)
     faelle = {
         "anzahlung": [dict(), dict(schon_eingegangen=0.0)],                      # Vorauszahlung nötig, nichts bezahlt
@@ -1135,6 +1138,61 @@ def test_graph_zugang():
     finally:
         for n, v in alt.items():
             os.environ.pop(n, None) if v is None else os.environ.__setitem__(n, v)
+
+
+def test_checkin_weiche():
+    """Check-in-Tabelle: Weiche nach dem Anreisetag (Winter und So-Do = PAUSE, sonst DURCHGEHEND)."""
+    import run_kurzmail
+    from render import datum_voll, html_zu_text, lade_vorlage, render_html
+    from rezeption import DURCHGEHEND, PAUSE, WINTER_MONATE, weichenstellung
+
+    faelle = [(date(2026, 10, 31), DURCHGEHEND), (date(2026, 11, 1), PAUSE), (date(2027, 3, 31), PAUSE),
+              (date(2027, 4, 1), DURCHGEHEND), (date(2027, 1, 3), PAUSE), (date(2027, 1, 7), PAUSE),
+              (date(2027, 1, 1), DURCHGEHEND), (date(2027, 1, 2), DURCHGEHEND)]
+    for tag, erwartet in faelle:
+        assert weichenstellung(tag) == erwartet, (tag, erwartet)
+    # Sommer: nie PAUSE, an keinem Wochentag
+    assert all(weichenstellung(date(2027, 7, 5) + timedelta(days=i)) == DURCHGEHEND for i in range(7))
+    # Kurzmail und Pre-Arrival-Mail verwenden dieselbe Regel
+    assert run_kurzmail.MONATE_IM_FENSTER is WINTER_MONATE
+
+    # Fehlendes Datum: keine Mail
+    for kaputt in (None, "2027-01-03", ""):
+        try:
+            weichenstellung(kaputt)
+            raise AssertionError("ValueError erwartet")
+        except ValueError:
+            pass
+    try:
+        render_html(lade_vorlage("de"), daten(anreise=None))
+        raise AssertionError("ValueError erwartet")
+    except ValueError:
+        pass
+
+    assert datum_voll(date(2026, 12, 30), "de") == "Mittwoch, 30. Dezember"
+    assert datum_voll(date(2026, 12, 30), "en") == "Wednesday, 30 December"
+    assert datum_voll(date(2027, 3, 1), "de") == "Montag, 1. März"
+
+    erwartung = {  # Sprache -> (PAUSE-Zeile 14-18, DURCHGEHEND-Zeile 14-22, Check-out)
+        "de": ("14:00<br>bis&nbsp;18:00", "14:00<br>bis&nbsp;22:00", "am Abreisetag"),
+        "en": ("14:00<br>to&nbsp;18:00", "14:00<br>to&nbsp;22:00", "on the day of departure"),
+    }
+    for sp, (pause_zeile, dg_zeile, abreise) in erwartung.items():
+        # Mi 30.12.2026 (Winter, Mittwoch): PAUSE; Fr 1.1.2027: DURCHGEHEND; Anreise im Sommer: DURCHGEHEND
+        for anreise, soll in ((date(2026, 12, 30), PAUSE), (date(2027, 1, 1), DURCHGEHEND), (date(2027, 7, 7), DURCHGEHEND)):
+            h = render_html(lade_vorlage(sp), daten(sprache=sp, anreise=anreise, abreise=anreise + timedelta(days=1)))
+            assert (pause_zeile in h) == (soll == PAUSE), (sp, anreise)
+            assert (dg_zeile in h) == (soll == DURCHGEHEND), (sp, anreise)
+            assert h.count("Check-in</span>") == 1 and abreise in h and datum_voll(anreise, sp) in h
+            assert "100%%" not in h and "BLOCK:" not in h and "{{" not in h
+            assert "8:00<br>" in h and "22:00" in h
+        # Maßgeblich ist der Anreisetag, nicht der Versandtag: Versand im Sommer, Anreise im Winter
+        h = render_html(lade_vorlage(sp), daten(sprache=sp, heute=date(2026, 10, 30), anreise=date(2026, 11, 2),
+                                                abreise=date(2026, 11, 3)))
+        assert pause_zeile in h and dg_zeile not in h
+    # Textversion: Zeitangaben bleiben in einer Zeile
+    t = html_zu_text(render_html(lade_vorlage("de"), daten(anreise=date(2026, 12, 30), abreise=date(2026, 12, 31))))
+    assert "8:00 bis 14:00\nGepäck abgeben" in t and "14:00 bis 18:00\nSelf-Check-in" in t, t
 
 
 if __name__ == "__main__":
