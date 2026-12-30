@@ -39,7 +39,7 @@ class Buchung:
     art: str                    # 'neu', 'aenderung' oder 'storno'
     ref: str                    # OTA: Referenz des Kanals; direkt: Buchungsnummer
     kanal: str
-    email: str                  # Gästeadresse, kleingeschrieben
+    email: str                  # Gästeadresse, kleingeschrieben (bei Stornos evtl. leer)
     anreise: date
     vorname: Optional[str]
     datum: datetime             # Date-Header der Benachrichtigung (mit Zeitzone)
@@ -140,6 +140,13 @@ def _ota_email(text: str) -> str:
     booker = re.search(r"^Booker Email:[ \t]*(\S+)", text, flags=re.M)
     if booker:
         return _email(booker.group(1))
+    # Manche Benachrichtigungen (z. B. Expedia-Stornos) tragen die Adresse in der Namenszeile ein.
+    name = re.search(r"^(?:Primary )?Guest Name:[ \t]*(.*)$", text, flags=re.M)
+    if name:
+        for wort in name.group(1).split():
+            wort = wort.strip("<>(),;")
+            if "@" in wort:
+                return _email(wort)
     if treffer:
         raise ParseFehler("Feld 'Guest Email' ist leer (der Kanal hat keine Gästeadresse übermittelt)")
     felder = []
@@ -154,7 +161,7 @@ def _vorname_ota(text: str) -> Optional[str]:
     teile = []
     for muster in (r"^(?:Primary )?Guest Name:[ \t]*(.*)$", r"^Booker Name:[ \t]*(.*)$"):
         treffer = re.search(muster, text, flags=re.M)
-        teile = treffer.group(1).split() if treffer else []
+        teile = [w for w in treffer.group(1).split() if "@" not in w] if treffer else []
         if teile:
             break
     return teile[0] if teile else None
@@ -169,9 +176,15 @@ def _lese_ota(msg: EmailMessage, datum: datetime) -> Buchung:
     if not art:
         raise ParseFehler(f"unbekannte Art der Benachrichtigung ('New {wort}')")
     text = _text(msg)
+    try:
+        email = _ota_email(text)
+    except ParseFehler:
+        if art != "storno":
+            raise
+        email = ""      # Bei einer Stornierung wird nie gesendet, die Adresse wird nicht gebraucht
     return Buchung(
         quelle="ota", art=art, ref=ref, kanal=kanal.strip(),
-        email=_ota_email(text),
+        email=email,
         anreise=_datum(_feld(text, r"^Arrival:[ \t]*(\d{4}-\d{2}-\d{2})[ \t]*$", "Arrival"), "%Y-%m-%d"),
         vorname=_vorname_ota(text), datum=datum)
 

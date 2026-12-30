@@ -127,6 +127,31 @@ def test_parser_fehler():
         raise AssertionError(daten[:80])
 
 
+def test_adresse_in_namenszeile_und_storno():
+    """Expedia-Storno ohne Adresszeile: Storno braucht keine Adresse; sonst gilt die Adresse aus der Namenszeile."""
+    ohne = [("Primary Guest Email: abc123@m.expediapartnercentral.com\n", "")]
+    name = ("Primary Guest Name: Max Muster", "Primary Guest Name: abc123@m.expediapartnercentral.com")
+    storno = roh("ota_expedia", r=ohne + [name, ("New booking", "New cancellation")])
+    b = lies(storno)
+    assert b.art == "storno" and b.kanal == "Expedia.com" and b.anreise == date(2026, 12, 3), b
+    # Neue Buchung mit Adresse in der Namenszeile: Adresse daraus, kein Vorname (der Name steht nicht in der Mail)
+    neu = lies(roh("ota_expedia", r=ohne + [name]))
+    assert neu.art == "neu" and neu.email == "abc123@m.expediapartnercentral.com" and neu.vorname is None, neu
+    # Name und Adresse in einer Zeile: Vorname bleibt erhalten
+    beides = lies(roh("ota_expedia", r=ohne + [("Primary Guest Name: Max Muster",
+                                               "Primary Guest Name: Max Muster <abc123@m.expediapartnercentral.com>")]))
+    assert beides.email == "abc123@m.expediapartnercentral.com" and beides.vorname == "Max", beides
+    # Eine neue Buchung ohne jede Adresse bleibt ein Fehler (nur Stornos sind ausgenommen)
+    try:
+        lies(roh("ota_expedia", r=ohne))
+        raise AssertionError("ParseFehler erwartet")
+    except ParseFehler as exc:
+        assert "nicht gefunden" in str(exc) and "Primary Guest Name" in str(exc)
+    # Im Lauf: Storno von heute löst weder Mail noch Warnung aus
+    erg, bote = lauf(db(), [storno])
+    assert not bote.mails and erg.warnungen == 0, erg
+
+
 def test_ota_ohne_gastadresse():
     """Leeres oder fehlendes Adressfeld: Grund nennt es genau, ohne Gästedaten."""
     # Nur "Booker Email/Name": Adresse und Vorname daraus
