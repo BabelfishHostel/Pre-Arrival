@@ -187,8 +187,8 @@ def test_bloecke():
     for sprache in ("de", "en"):  # Logo wie in der Bestätigungsmail (funktionierende Adresse)
         h = render_mail(daten(sprache=sprache))["html"]
         assert 'src="https://hostels.assd.com/img/email/410200-logo-quer-invers.png"' in h and "babelfish-hostel.de/images" not in h
-    assert en["betreff"].startswith("Your arrival") and "Fri, 9 Oct 2026" in en["html"] and "4 guests" in en["html"]
-    assert render_mail(daten())["betreff"].startswith("Deine Anreise")
+    assert en["betreff"].startswith("Check-in Babelfish Hostel") and "Fri, 9 Oct 2026" in en["html"] and "4 guests" in en["html"]
+    assert render_mail(daten())["betreff"].startswith("Check-in Babelfish Hostel")
     assert "Hallo Nico," in render_mail(daten())["text"] or "Hallo Nico" in render_mail(daten())["text"]
 
 

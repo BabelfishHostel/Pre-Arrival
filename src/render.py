@@ -20,8 +20,8 @@ from leistungen import leistungen_html, mehrere_pfade, parse_leistungen, parse_p
 VORLAGEN_DIR = Path(__file__).resolve().parent / "templates"
 
 BETREFF = {
-    "de": "Deine Anreise im Babelfish Hostel – alles Wichtige auf einen Blick",
-    "en": "Your arrival at Babelfish Hostel – everything at a glance",
+    "de": "Check-in Babelfish Hostel – alles Wichtige auf einen Blick",
+    "en": "Check-in Babelfish Hostel – everything at a glance",
 }
 WOCHENTAG = {
     "de": ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
